@@ -1,7 +1,9 @@
-from sqlalchemy import select
+from datetime import datetime
+
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from models import BacklogItem, Dialog, Message, Project, Scenario
+from models import BacklogItem, Dialog, Message, Project, RefreshToken, Scenario, User
 from schemas import (
     BacklogItemCreate,
     BacklogItemUpdate,
@@ -17,16 +19,51 @@ from schemas import (
 from services import validate_dialog, validate_message
 
 
-def get_projects(db: Session):
-    return db.scalars(select(Project).order_by(Project.id)).all()
+def create_user(db: Session, name: str, email: str, password_hash: str) -> User:
+    user = User(name=name, email=email, password_hash=password_hash)
+    db.add(user)
+    db.commit()
+    return user
 
 
-def get_project(db: Session, project_id: int):
-    return db.get(Project, project_id)
+def get_user_by_email(db: Session, email: str) -> User | None:
+    return db.scalar(select(User).where(User.email == email))
 
 
-def create_project(db: Session, data: ProjectCreate):
-    project = Project(name=data.name, description=data.description)
+def get_user(db: Session, user_id: int) -> User | None:
+    return db.get(User, user_id)
+
+
+def save_refresh_token(
+    db: Session, user_id: int, token_hash: str, expires_at: datetime
+) -> None:
+    db.add(RefreshToken(user_id=user_id, token_hash=token_hash, expires_at=expires_at))
+    db.commit()
+
+
+def get_refresh_token(db: Session, token_hash: str) -> RefreshToken | None:
+    return db.get(RefreshToken, token_hash)
+
+
+def revoke_refresh_token(db: Session, token_hash: str) -> None:
+    db.execute(delete(RefreshToken).where(RefreshToken.token_hash == token_hash))
+    db.commit()
+
+
+def get_projects(db: Session, owner_id: int):
+    return db.scalars(
+        select(Project).where(Project.owner_id == owner_id).order_by(Project.id)
+    ).all()
+
+
+def get_project(db: Session, project_id: int, owner_id: int):
+    return db.scalar(
+        select(Project).where(Project.id == project_id, Project.owner_id == owner_id)
+    )
+
+
+def create_project(db: Session, data: ProjectCreate, owner_id: int):
+    project = Project(name=data.name, description=data.description, owner_id=owner_id)
     db.add(project)
     db.commit()
     db.refresh(project)

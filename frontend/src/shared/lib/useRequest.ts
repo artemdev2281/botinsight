@@ -12,8 +12,6 @@ export function useRequest<T>(request: () => Promise<T>) {
       .then((result) => setData(result))
       .catch((err: Error) => setError(err.message))
       .finally(() => setLoading(false))
-    // Запрос выполняется один раз — при открытии страницы.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   return { data, setData, loading, error }

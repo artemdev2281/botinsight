@@ -1,6 +1,7 @@
-import { Button, Layout, Menu, Typography } from 'antd'
+import { Button, Layout, Menu, Space, Typography } from 'antd'
 import { Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getProject } from '../../entities/project/model'
+import LogoutButton from '../../features/auth/LogoutButton'
 
 const { Sider, Content, Header } = Layout
 const { Text, Title } = Typography
@@ -42,7 +43,10 @@ function ProjectLayout() {
       <Layout>
         <Header className="app-header">
           <Text strong>BotInsight / {project.name}</Text>
-          <Button onClick={() => navigate('/projects')}>Проекты</Button>
+          <Space>
+            <Button onClick={() => navigate('/projects')}>Проекты</Button>
+            <LogoutButton />
+          </Space>
         </Header>
 
         <Content className="app-content">

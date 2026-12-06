@@ -6,6 +6,8 @@ from sqlalchemy import URL
 
 load_dotenv(Path(__file__).with_name(".env"))
 
+AUTH_SECRET_KEY = os.getenv("AUTH_SECRET_KEY", "")
+
 DATABASE_URL = URL.create(
     "postgresql+psycopg",
     username=os.getenv("DB_USER", "postgres"),

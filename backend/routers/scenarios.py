@@ -3,10 +3,14 @@ from sqlalchemy.orm import Session
 
 import crud
 from database import get_db
-from routers.helpers import get_project_or_404, get_scenario_or_404
+from routers.helpers import get_owned_project, get_scenario_or_404
 from schemas import ScenarioCreate, ScenarioRead, ScenarioUpdate
 
-router = APIRouter(prefix="/projects/{project_id}/scenarios", tags=["Scenarios"])
+router = APIRouter(
+    prefix="/projects/{project_id}/scenarios",
+    tags=["Scenarios"],
+    dependencies=[Depends(get_owned_project)],
+)
 
 
 @router.get("", response_model=list[ScenarioRead])
@@ -14,7 +18,6 @@ def read_scenarios(
     project_id: int = Path(gt=0, le=2_147_483_647),
     db: Session = Depends(get_db),
 ):
-    get_project_or_404(db, project_id)
     return crud.get_scenarios(db, project_id)
 
 
@@ -24,7 +27,6 @@ def create_scenario(
     project_id: int = Path(gt=0, le=2_147_483_647),
     db: Session = Depends(get_db),
 ):
-    get_project_or_404(db, project_id)
     return crud.create_scenario(db, project_id, data)
 
 

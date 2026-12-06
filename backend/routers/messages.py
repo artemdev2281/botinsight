@@ -3,11 +3,13 @@ from sqlalchemy.orm import Session
 
 import crud
 from database import get_db
-from routers.helpers import get_dialog_or_404, get_message_or_404
+from routers.helpers import get_dialog_or_404, get_message_or_404, get_owned_project
 from schemas import MessageCreate, MessageRead, MessageUpdate
 
 router = APIRouter(
-    prefix="/projects/{project_id}/dialogs/{dialog_id}/messages", tags=["Messages"]
+    prefix="/projects/{project_id}/dialogs/{dialog_id}/messages",
+    tags=["Messages"],
+    dependencies=[Depends(get_owned_project)],
 )
 
 

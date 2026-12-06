@@ -3,10 +3,14 @@ from sqlalchemy.orm import Session
 
 import crud
 from database import get_db
-from routers.helpers import get_dialog_or_404, get_project_or_404
+from routers.helpers import get_dialog_or_404, get_owned_project
 from schemas import DialogCreate, DialogRead, DialogUpdate
 
-router = APIRouter(prefix="/projects/{project_id}/dialogs", tags=["Dialogs"])
+router = APIRouter(
+    prefix="/projects/{project_id}/dialogs",
+    tags=["Dialogs"],
+    dependencies=[Depends(get_owned_project)],
+)
 
 
 @router.get("", response_model=list[DialogRead])
@@ -14,7 +18,6 @@ def read_dialogs(
     project_id: int = Path(gt=0, le=2_147_483_647),
     db: Session = Depends(get_db),
 ):
-    get_project_or_404(db, project_id)
     return crud.get_dialogs(db, project_id)
 
 
@@ -24,7 +27,6 @@ def create_dialog(
     project_id: int = Path(gt=0, le=2_147_483_647),
     db: Session = Depends(get_db),
 ):
-    get_project_or_404(db, project_id)
     return crud.create_dialog(db, project_id, data)
 
 

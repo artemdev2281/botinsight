@@ -2,6 +2,8 @@ import { Button, Card, Col, Layout, Modal, Row, Space, Typography } from 'antd'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fetchProjects, type Project } from '../entities/project/model'
+import LogoutButton from '../features/auth/LogoutButton'
+import { useAuth } from '../features/auth/auth-context'
 import CreateProjectForm from '../features/create-project/CreateProjectForm'
 import DataState from '../shared/ui/DataState'
 import { useRequest } from '../shared/lib/useRequest'
@@ -11,6 +13,7 @@ const { Title, Paragraph, Text } = Typography
 
 function ProjectsPage() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [open, setOpen] = useState(false)
   const { data: projects, setData: setProjects, loading, error } = useRequest(fetchProjects)
 
@@ -24,7 +27,10 @@ function ProjectsPage() {
     <Layout className="public-layout">
       <Header className="public-header">
         <Text strong>BotInsight</Text>
-        <Button onClick={() => navigate('/login')}>Войти</Button>
+        <Space>
+          <Text ellipsis style={{ maxWidth: 160 }}>{user?.name}</Text>
+          <LogoutButton />
+        </Space>
       </Header>
       <Content className="public-content">
         <div className="page-header">

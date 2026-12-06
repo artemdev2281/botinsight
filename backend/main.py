@@ -6,10 +6,11 @@ from sqlalchemy.exc import IntegrityError, OperationalError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from database import get_db
-from routers import backlog, dialogs, messages, projects, scenarios
+from routers import auth, backlog, dialogs, messages, projects, scenarios
 from services import BusinessError
 
 app = FastAPI(title="BotInsight API")
+app.include_router(auth.router)
 app.include_router(projects.router)
 app.include_router(scenarios.router)
 app.include_router(dialogs.router)
@@ -35,6 +36,8 @@ def handle_business_error(request: Request, error: BusinessError):
 @app.exception_handler(IntegrityError)
 def handle_integrity_error(request: Request, error: IntegrityError):
     detail = "Data conflicts with database constraints"
+    if error.orig.diag.constraint_name == "users_email_unique":
+        detail = "Email already registered"
     if error.orig.diag.constraint_name == "scenarios_project_name_unique":
         detail = "Scenario name already exists in this project"
     if error.orig.diag.constraint_name == "dialogs_project_external_id_unique":

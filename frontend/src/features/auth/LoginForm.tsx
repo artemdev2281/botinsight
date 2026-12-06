@@ -1,17 +1,27 @@
-import { Button, Form, Input, message } from 'antd'
-import { useNavigate } from 'react-router-dom'
-
-type LoginValues = {
-  email: string
-  password: string
-}
+import { Alert, Button, Form, Input } from 'antd'
+import { useState } from 'react'
+import { AuthApiError, type Credentials } from './api'
+import { useAuth } from './auth-context'
 
 function LoginForm() {
-  const navigate = useNavigate()
+  const { signIn } = useAuth()
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
 
-  const handleFinish = (values: LoginValues) => {
-    message.success(`Добро пожаловать, ${values.email}`)
-    navigate('/projects')
+  async function handleFinish(values: Credentials) {
+    setSubmitting(true)
+    setError('')
+    try {
+      await signIn(values)
+    } catch (error) {
+      if (error instanceof AuthApiError && error.status === 401) {
+        setError('Неверный email или пароль.')
+      } else {
+        setError('Не удалось войти. Попробуйте ещё раз.')
+      }
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -24,12 +34,20 @@ function LoginForm() {
           { type: 'email', message: 'Некорректный email' },
         ]}
       >
-        <Input />
+        <Input autoComplete="email" />
       </Form.Item>
-      <Form.Item label="Пароль" name="password" rules={[{ required: true, message: 'Введите пароль' }]}>
-        <Input.Password />
+      <Form.Item
+        label="Пароль"
+        name="password"
+        rules={[
+          { required: true, message: 'Введите пароль' },
+          { max: 128, message: 'Пароль должен содержать не больше 128 символов' },
+        ]}
+      >
+        <Input.Password autoComplete="current-password" />
       </Form.Item>
-      <Button type="primary" htmlType="submit" block>Войти</Button>
+      {error && <Form.Item><Alert type="error" title={error} showIcon /></Form.Item>}
+      <Button type="primary" htmlType="submit" loading={submitting} block>Войти</Button>
     </Form>
   )
 }
