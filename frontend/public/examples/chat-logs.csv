@@ -1,0 +1,10 @@
+dialog_id,scenario,status,sent_at,role,text,intent,confidence,is_fallback
+payment-1,Оплата,completed,2026-12-01T10:00:00+03:00,user,Как оплатить заказ?,payment,0.96,false
+payment-1,Оплата,completed,2026-12-01T10:00:03+03:00,bot,Откройте раздел «Мои заказы» и нажмите «Оплатить».,,,
+payment-2,Оплата,fallback,2026-12-02T11:10:00+03:00,user,Как отменить уже проведённый платёж?,payment,0.31,true
+payment-2,Оплата,fallback,2026-12-02T11:10:04+03:00,bot,Я не понял запрос. Попробуйте переформулировать.,,,
+balance-1,Баланс,completed,2026-12-02T15:15:00+03:00,user,Как узнать баланс?,balance,0.98,false
+balance-1,Баланс,completed,2026-12-02T15:15:02+03:00,bot,Баланс по карте доступен на главной странице.,,,
+delivery-1,Доставка,operator,2026-12-03T09:30:00+03:00,user,Можно ли изменить адрес доставки?,delivery,0.89,false
+delivery-1,Доставка,operator,2026-12-03T09:30:06+03:00,operator,Да. Уточните номер заказа.,,,
+delivery-2,Доставка,abandoned,2026-12-03T10:20:00+03:00,user,Где мой заказ?,delivery,0.94,false

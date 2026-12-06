@@ -1,0 +1,47 @@
+[
+  {
+    "dialog_id": "payment-1", "scenario": "Оплата", "status": "completed",
+    "sent_at": "2026-12-01T10:00:00+03:00", "role": "user", "text": "Как оплатить заказ?",
+    "intent": "payment", "confidence": 0.96
+  },
+  {
+    "dialog_id": "payment-1", "scenario": "Оплата", "status": "completed",
+    "sent_at": "2026-12-01T10:00:03+03:00", "role": "bot",
+    "text": "Откройте раздел «Мои заказы» и нажмите «Оплатить»."
+  },
+  {
+    "dialog_id": "payment-2", "scenario": "Оплата", "status": "fallback",
+    "sent_at": "2026-12-02T11:10:00+03:00", "role": "user",
+    "text": "Как отменить уже проведённый платёж?",
+    "intent": "payment", "confidence": 0.31, "is_fallback": true
+  },
+  {
+    "dialog_id": "payment-2", "scenario": "Оплата", "status": "fallback",
+    "sent_at": "2026-12-02T11:10:04+03:00", "role": "bot",
+    "text": "Я не понял запрос. Попробуйте переформулировать."
+  },
+  {
+    "dialog_id": "balance-1", "scenario": "Баланс", "status": "completed",
+    "sent_at": "2026-12-02T15:15:00+03:00", "role": "user", "text": "Как узнать баланс?",
+    "intent": "balance", "confidence": 0.98
+  },
+  {
+    "dialog_id": "balance-1", "scenario": "Баланс", "status": "completed",
+    "sent_at": "2026-12-02T15:15:02+03:00", "role": "bot",
+    "text": "Баланс по карте доступен на главной странице."
+  },
+  {
+    "dialog_id": "delivery-1", "scenario": "Доставка", "status": "operator",
+    "sent_at": "2026-12-03T09:30:00+03:00", "role": "user", "text": "Можно ли изменить адрес доставки?",
+    "intent": "delivery", "confidence": 0.89
+  },
+  {
+    "dialog_id": "delivery-1", "scenario": "Доставка", "status": "operator",
+    "sent_at": "2026-12-03T09:30:06+03:00", "role": "operator", "text": "Да. Уточните номер заказа."
+  },
+  {
+    "dialog_id": "delivery-2", "scenario": "Доставка", "status": "abandoned",
+    "sent_at": "2026-12-03T10:20:00+03:00", "role": "user", "text": "Где мой заказ?",
+    "intent": "delivery", "confidence": 0.94
+  }
+]

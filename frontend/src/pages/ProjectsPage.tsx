@@ -1,7 +1,7 @@
-import { Button, Card, Col, Layout, Modal, Row, Space, Typography } from 'antd'
+import { Button, Card, Col, Layout, Modal, Popconfirm, Row, Space, Typography, message } from 'antd'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { fetchProjects, type Project } from '../entities/project/model'
+import { deleteProject, fetchProjects, type Project } from '../entities/project/model'
 import LogoutButton from '../features/auth/LogoutButton'
 import { useAuth } from '../features/auth/auth-context'
 import CreateProjectForm from '../features/create-project/CreateProjectForm'
@@ -14,20 +14,29 @@ const { Title, Paragraph, Text } = Typography
 function ProjectsPage() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const [open, setOpen] = useState(false)
-  const { data: projects, setData: setProjects, loading, error } = useRequest(fetchProjects)
+  const [editing, setEditing] = useState<Project | 'new' | null>(null)
+  const { data: projects, reload, loading, error } = useRequest(fetchProjects)
 
-  // Новый проект добавляем в конец списка и закрываем окно.
-  const handleCreated = (project: Project) => {
-    setProjects([...(projects ?? []), project])
-    setOpen(false)
+  function handleSaved() {
+    setEditing(null)
+    reload()
+  }
+
+  async function handleDelete(id: number) {
+    try {
+      await deleteProject(id)
+      reload()
+      message.success('Проект удалён')
+    } catch (error) {
+      message.error((error as Error).message)
+    }
   }
 
   return (
     <Layout className="public-layout">
       <Header className="public-header">
         <Text strong>BotInsight</Text>
-        <Space>
+        <Space style={{ lineHeight: 'normal' }}>
           <Text ellipsis style={{ maxWidth: 160 }}>{user?.name}</Text>
           <LogoutButton />
         </Space>
@@ -38,7 +47,7 @@ function ProjectsPage() {
             <Title level={2}>Проекты</Title>
             <Paragraph type="secondary">Выберите проект для просмотра аналитики.</Paragraph>
           </div>
-          <Button type="primary" onClick={() => setOpen(true)}>Создать проект</Button>
+          <Button type="primary" onClick={() => setEditing('new')}>Создать проект</Button>
         </div>
 
         <DataState loading={loading} error={error} isEmpty={!projects || projects.length === 0}>
@@ -48,8 +57,18 @@ function ProjectsPage() {
                 <Card title={project.name}>
                   <Space orientation="vertical" size="middle">
                     <Paragraph>{project.description}</Paragraph>
-                    <Text type="secondary">Диалогов: {project.dialogsCount.toLocaleString('ru-RU')}</Text>
-                    <Button type="primary" onClick={() => navigate(`/projects/${project.id}/dashboard`)}>Открыть</Button>
+                    <Space wrap>
+                      <Button type="primary" onClick={() => navigate(`/projects/${project.id}/dashboard`)}>Открыть</Button>
+                      <Button onClick={() => setEditing(project)}>Редактировать</Button>
+                      <Popconfirm
+                        title="Удалить проект со всеми его данными?"
+                        okText="Удалить"
+                        cancelText="Отмена"
+                        onConfirm={() => handleDelete(project.id)}
+                      >
+                        <Button danger>Удалить</Button>
+                      </Popconfirm>
+                    </Space>
                   </Space>
                 </Card>
               </Col>
@@ -57,11 +76,18 @@ function ProjectsPage() {
           </Row>
         </DataState>
 
-        <Modal title="Новый проект" open={open} onCancel={() => setOpen(false)} footer={null}>
-          <div className="modal-form">
-            <CreateProjectForm onCreated={handleCreated} />
-          </div>
-        </Modal>
+        {editing && (
+          <Modal
+            title={editing === 'new' ? 'Новый проект' : 'Редактирование проекта'}
+            open
+            onCancel={() => setEditing(null)}
+            footer={null}
+          >
+            <div className="modal-form">
+              <CreateProjectForm project={editing === 'new' ? undefined : editing} onSaved={handleSaved} />
+            </div>
+          </Modal>
+        )}
       </Content>
     </Layout>
   )

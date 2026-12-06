@@ -1,77 +1,82 @@
-import { Button, Card, Segmented, Table, Tag, type TableColumnsType } from 'antd'
+import { Button, Card, Popconfirm, Segmented, Space, Table, Tag, message, type TableColumnsType } from 'antd'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import {
-  fetchBacklog,
-  priorityColors,
-  statuses,
-  type BacklogItem,
-  type BacklogPriority,
-  type BacklogStatus,
+  deleteBacklogItem, fetchBacklog, priorityColors, priorityLabels, sourceLabels, statusLabels,
+  type BacklogItem, type BacklogPriority, type BacklogSource, type BacklogStatus,
 } from '../entities/backlog/model'
 import CreateBacklogItemModal from '../features/create-backlog-item/CreateBacklogItemModal'
 import DataState from '../shared/ui/DataState'
 import PageHeader from '../shared/ui/PageHeader'
 import { useRequest } from '../shared/lib/useRequest'
 
-type StatusFilter = 'Все' | BacklogStatus
+type StatusFilter = 'all' | BacklogStatus
 
-const columns: TableColumnsType<BacklogItem> = [
-  { title: 'Название', dataIndex: 'title' },
-  { title: 'Приоритет', dataIndex: 'priority', render: (value: BacklogPriority) => <Tag color={priorityColors[value]}>{value}</Tag> },
-  { title: 'Статус', dataIndex: 'status' },
-  { title: 'Источник', dataIndex: 'source' },
-]
+const statusOptions = [
+  { value: 'all', label: 'Все' },
+  ...Object.entries(statusLabels).map(([value, label]) => ({ value: value as BacklogStatus, label })),
+] satisfies { value: StatusFilter; label: string }[]
 
 function BacklogPage() {
   const { projectId = '' } = useParams()
-  const { data: items, setData: setItems, loading, error } = useRequest(() => fetchBacklog(projectId))
-  const [open, setOpen] = useState(false)
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('Все')
-  const [newItemId, setNewItemId] = useState<string | null>(null)
+  const { data: items, reload, loading, error } = useRequest(fetchBacklog, projectId)
+  const [editing, setEditing] = useState<BacklogItem | 'new' | null>(null)
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [newItemId, setNewItemId] = useState<number | null>(null)
 
-  // Показываем все задачи или только задачи с выбранным статусом.
-  const visibleItems = (items ?? []).filter((item) => statusFilter === 'Все' || item.status === statusFilter)
+  const visibleItems = (items ?? []).toReversed().filter((item) => statusFilter === 'all' || item.status === statusFilter)
 
-  // Новую задачу ставим в начало списка и запоминаем её id, чтобы подсветить строку.
-  const handleCreated = (item: BacklogItem) => {
-    setItems([item, ...(items ?? [])])
-    setNewItemId(item.id)
-    setOpen(false)
+  function handleSaved(item: BacklogItem) {
+    if (editing === 'new') setNewItemId(item.id)
+    if (statusFilter !== 'all') setStatusFilter(item.status)
+    setEditing(null)
+    reload()
   }
+
+  async function handleDelete(id: number) {
+    try {
+      await deleteBacklogItem(projectId, id)
+      reload()
+      message.success('Задача удалена')
+    } catch (error) {
+      message.error((error as Error).message)
+    }
+  }
+
+  const columns: TableColumnsType<BacklogItem> = [
+    { title: 'Название', dataIndex: 'title' },
+    { title: 'Описание', dataIndex: 'description' },
+    { title: 'Приоритет', dataIndex: 'priority', render: (value: BacklogPriority) =>
+      <Tag color={priorityColors[value]}>{priorityLabels[value]}</Tag> },
+    { title: 'Статус', dataIndex: 'status', render: (value: BacklogStatus) => statusLabels[value] },
+    { title: 'Источник', dataIndex: 'source', render: (value: BacklogSource) => sourceLabels[value] },
+    { title: 'Действия', key: 'actions', render: (_, item) => (
+      <Space wrap>
+        <Button onClick={() => setEditing(item)}>Редактировать</Button>
+        <Popconfirm title="Удалить задачу?" okText="Удалить" cancelText="Отмена"
+          onConfirm={() => handleDelete(item.id)}>
+          <Button danger>Удалить</Button>
+        </Popconfirm>
+      </Space>
+    ) },
+  ]
 
   return (
     <section className="page">
-      <PageHeader
-        title="Backlog"
-        description="Задачи на улучшение чат-бота."
-        action={<Button type="primary" onClick={() => setOpen(true)}>Создать задачу</Button>}
-      />
-      <Segmented<StatusFilter>
-        className="summary-row"
-        options={['Все', ...statuses]}
-        value={statusFilter}
-        onChange={setStatusFilter}
-      />
+      <PageHeader title="Backlog" description="Задачи на улучшение чат-бота."
+        action={<Button type="primary" onClick={() => setEditing('new')}>Создать задачу</Button>} />
+      <Segmented<StatusFilter> className="summary-row" options={statusOptions}
+        value={statusFilter} onChange={setStatusFilter} />
       <DataState loading={loading} error={error} isEmpty={visibleItems.length === 0}>
         <Card>
-          <Table
-            dataSource={visibleItems}
-            columns={columns}
-            rowKey="id"
-            pagination={false}
-            scroll={{ x: 700 }}
-            rowClassName={(item) => (item.id === newItemId ? 'new-row' : '')}
-          />
+          <Table dataSource={visibleItems} columns={columns} rowKey="id" scroll={{ x: 900 }}
+            rowClassName={(item) => (item.id === newItemId ? 'new-row' : '')} />
         </Card>
       </DataState>
-
-      <CreateBacklogItemModal
-        projectId={projectId}
-        open={open}
-        onClose={() => setOpen(false)}
-        onCreated={handleCreated}
-      />
+      {editing && (
+        <CreateBacklogItemModal projectId={projectId} item={editing === 'new' ? undefined : editing}
+          onClose={() => setEditing(null)} onSaved={handleSaved} />
+      )}
     </section>
   )
 }

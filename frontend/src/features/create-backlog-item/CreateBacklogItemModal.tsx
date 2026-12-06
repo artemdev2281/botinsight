@@ -1,32 +1,32 @@
 import { Button, Form, Input, Modal, Select, message } from 'antd'
 import { useState } from 'react'
 import {
-  createBacklogItem,
-  priorities,
-  sources,
-  type BacklogItem,
-  type NewBacklogItem,
+  createBacklogItem, updateBacklogItem, priorityLabels, sourceLabels, statusLabels,
+  type BacklogFields, type BacklogItem,
 } from '../../entities/backlog/model'
 
-type CreateBacklogItemModalProps = {
+type Props = {
   projectId: string
-  open: boolean
+  item?: BacklogItem
   onClose: () => void
-  onCreated: (item: BacklogItem) => void
+  onSaved: (item: BacklogItem) => void
 }
 
-// Модальное окно с формой создания задачи в backlog.
-function CreateBacklogItemModal({ projectId, open, onClose, onCreated }: CreateBacklogItemModalProps) {
-  const [form] = Form.useForm<NewBacklogItem>()
+const options = (labels: Record<string, string>) =>
+  Object.entries(labels).map(([value, label]) => ({ value, label }))
+
+function CreateBacklogItemModal({ projectId, item, onClose, onSaved }: Props) {
   const [saving, setSaving] = useState(false)
 
-  const handleFinish = async (values: NewBacklogItem) => {
+  async function handleFinish(values: BacklogFields) {
     setSaving(true)
     try {
-      const item = await createBacklogItem(projectId, values)
-      message.success('Задача добавлена в backlog')
-      form.resetFields()
-      onCreated(item)
+      const data = { ...values, title: values.title.trim(), description: values.description ?? '' }
+      const saved = item
+        ? await updateBacklogItem(projectId, item.id, data)
+        : await createBacklogItem(projectId, data)
+      message.success(item ? 'Задача обновлена' : 'Задача создана')
+      onSaved(saved)
     } catch (error) {
       message.error((error as Error).message)
     } finally {
@@ -35,32 +35,36 @@ function CreateBacklogItemModal({ projectId, open, onClose, onCreated }: CreateB
   }
 
   return (
-    <Modal title="Новая задача" open={open} onCancel={onClose} footer={null}>
-      <Form form={form} layout="vertical" className="modal-form" onFinish={handleFinish}>
+    <Modal title={item ? 'Редактирование задачи' : 'Новая задача'} open onCancel={onClose} footer={null}>
+      <Form
+        layout="vertical"
+        className="modal-form"
+        initialValues={item ?? { priority: 'medium', status: 'open', source: 'manual' }}
+        onFinish={handleFinish}
+      >
         <Form.Item
           label="Название"
           name="title"
           rules={[
             { required: true, whitespace: true, message: 'Введите название задачи' },
-            { min: 5, message: 'Название должно быть не короче 5 символов' },
+            { max: 200, message: 'Название должно быть не длиннее 200 символов' },
           ]}
         >
           <Input />
         </Form.Item>
-        <Form.Item
-          label="Описание"
-          name="description"
-          rules={[{ max: 300, message: 'Описание должно быть не длиннее 300 символов' }]}
-        >
+        <Form.Item label="Описание" name="description">
           <Input.TextArea rows={3} />
         </Form.Item>
-        <Form.Item label="Приоритет" name="priority" rules={[{ required: true, message: 'Выберите приоритет' }]}>
-          <Select options={priorities.map((value) => ({ value }))} />
+        <Form.Item label="Приоритет" name="priority">
+          <Select options={options(priorityLabels)} />
         </Form.Item>
-        <Form.Item label="Источник" name="source" rules={[{ required: true, message: 'Выберите источник' }]}>
-          <Select options={sources.map((value) => ({ value }))} />
+        <Form.Item label="Статус" name="status">
+          <Select options={options(statusLabels)} />
         </Form.Item>
-        <Button type="primary" htmlType="submit" loading={saving}>Создать</Button>
+        <Form.Item label="Источник" name="source">
+          <Select options={options(sourceLabels)} />
+        </Form.Item>
+        <Button type="primary" htmlType="submit" loading={saving}>{item ? 'Сохранить' : 'Создать'}</Button>
       </Form>
     </Modal>
   )

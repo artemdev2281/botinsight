@@ -1,9 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { AuthApiError, getCurrentUser, loginUser, logoutUser, refreshAccessToken } from './api'
+import { clearSession, refreshAccessToken, refreshTokenKey, sessionEnded, setAccessToken } from '../../shared/api/client'
+import { AuthApiError, getCurrentUser, loginUser, logoutUser } from './api'
 import type { Credentials, User } from './api'
 import { AuthContext } from './auth-context'
-
-const refreshTokenKey = 'botinsight.refreshToken'
 
 function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
@@ -20,6 +19,7 @@ function AuthProvider({ children }: { children: ReactNode }) {
           const { access_token } = await refreshAccessToken(refreshToken, signal)
           const currentUser = await getCurrentUser(access_token, signal)
           signal.throwIfAborted()
+          setAccessToken(access_token)
           setUser(currentUser)
         }
         setStatus('ready')
@@ -27,7 +27,7 @@ function AuthProvider({ children }: { children: ReactNode }) {
         if (signal.aborted) return
 
         if (error instanceof AuthApiError && error.status === 401) {
-          sessionStorage.removeItem(refreshTokenKey)
+          clearSession()
           setStatus('ready')
         } else {
           setStatus('unavailable')
@@ -35,14 +35,20 @@ function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
+    const forgetUser = () => setUser(null)
+    window.addEventListener(sessionEnded, forgetUser)
     void restoreSession()
-    return () => controller.abort()
+    return () => {
+      controller.abort()
+      window.removeEventListener(sessionEnded, forgetUser)
+    }
   }, [])
 
   async function signIn(credentials: Credentials) {
     const { access_token, refresh_token } = await loginUser(credentials)
     const currentUser = await getCurrentUser(access_token)
     sessionStorage.setItem(refreshTokenKey, refresh_token)
+    setAccessToken(access_token)
     setUser(currentUser)
   }
 
@@ -51,8 +57,7 @@ function AuthProvider({ children }: { children: ReactNode }) {
     if (refreshToken) {
       await logoutUser(refreshToken)
     }
-    sessionStorage.removeItem(refreshTokenKey)
-    setUser(null)
+    clearSession()
   }
 
   return (

@@ -1,18 +1,34 @@
 import { useEffect, useState } from 'react'
 
-// Общий хук для загрузки данных: хранит сами данные, флаг загрузки и текст ошибки.
-// Используется на всех экранах с данными, чтобы не повторять один и тот же код.
-export function useRequest<T>(request: () => Promise<T>) {
-  const [data, setData] = useState<T | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+type Result<T> = {
+  key: string
+  version: number
+  data: T | null
+  error: string | null
+}
+
+export function useRequest<T>(request: (key: string, signal: AbortSignal) => Promise<T>, key = '') {
+  const [result, setResult] = useState<Result<T> | null>(null)
+  const [version, setVersion] = useState(0)
 
   useEffect(() => {
-    request()
-      .then((result) => setData(result))
-      .catch((err: Error) => setError(err.message))
-      .finally(() => setLoading(false))
-  }, [])
+    const controller = new AbortController()
+    const { signal } = controller
+    request(key, signal)
+      .then((data) => {
+        if (!signal.aborted) setResult({ key, version, data, error: null })
+      })
+      .catch((error: Error) => {
+        if (!signal.aborted) setResult({ key, version, data: null, error: error.message })
+      })
+    return () => controller.abort()
+  }, [key, request, version])
 
-  return { data, setData, loading, error }
+  const current = result?.key === key && result.version === version ? result : null
+  return {
+    data: current?.data ?? null,
+    error: current?.error ?? null,
+    loading: current === null,
+    reload: () => setVersion((value) => value + 1),
+  }
 }

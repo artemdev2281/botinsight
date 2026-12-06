@@ -13,9 +13,9 @@ function CreateProjectPage() {
       <Content className="form-content">
         <Card className="form-card fade-in">
           <Title level={2}>Создание проекта</Title>
-          <Paragraph type="secondary">Заполните два поля.</Paragraph>
+          <Paragraph type="secondary">Введите название проекта и описание.</Paragraph>
           {/* После создания сразу открываем Dashboard нового проекта */}
-          <CreateProjectForm onCreated={(project) => navigate(`/projects/${project.id}/dashboard`)} />
+          <CreateProjectForm onSaved={(project) => navigate(`/projects/${project.id}/dashboard`)} />
           <Button className="form-link" onClick={() => navigate('/projects')}>Назад</Button>
         </Card>
       </Content>

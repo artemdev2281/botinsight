@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from database import get_db
-from routers import auth, backlog, dialogs, messages, projects, scenarios
+from routers import auth, backlog, dialogs, messages, projects, reporting, scenarios
 from services import BusinessError
 
 app = FastAPI(title="BotInsight API")
@@ -16,6 +16,7 @@ app.include_router(scenarios.router)
 app.include_router(dialogs.router)
 app.include_router(messages.router)
 app.include_router(backlog.router)
+app.include_router(reporting.router)
 
 
 @app.exception_handler(RequestValidationError)

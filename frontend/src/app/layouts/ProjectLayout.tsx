@@ -1,7 +1,8 @@
-import { Button, Layout, Menu, Space, Typography } from 'antd'
-import { Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { getProject } from '../../entities/project/model'
+import { Button, Layout, Menu, Result, Space, Spin, Typography } from 'antd'
+import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { fetchProject } from '../../entities/project/model'
 import LogoutButton from '../../features/auth/LogoutButton'
+import { useRequest } from '../../shared/lib/useRequest'
 
 const { Sider, Content, Header } = Layout
 const { Text, Title } = Typography
@@ -18,11 +19,18 @@ const menuItems = [
 function ProjectLayout() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { projectId } = useParams()
-  const project = getProject(projectId)
+  const { projectId = '' } = useParams()
+  const { data: project, error, loading, reload } = useRequest(fetchProject, projectId)
 
-  if (!project || !projectId) {
-    return <Navigate to="/projects" replace />
+  if (loading) {
+    return <div className="form-content"><Spin size="large" aria-label="Загружаем проект" /></div>
+  }
+  if (!project) {
+    return (
+      <Result status="error" title="Не удалось открыть проект" subTitle={error}
+        extra={<Space><Button onClick={() => navigate('/projects')}>Проекты</Button>
+          <Button onClick={reload}>Повторить</Button></Space>} />
+    )
   }
 
   const currentSection = location.pathname.split('/').at(-1) || 'dashboard'
@@ -50,7 +58,7 @@ function ProjectLayout() {
         </Header>
 
         <Content className="app-content">
-          <Outlet />
+          <Outlet key={projectId} />
         </Content>
       </Layout>
     </Layout>

@@ -122,10 +122,9 @@ class DialogRead(DialogCreate):
     project_id: int
 
 
-class MessageCreate(BaseModel):
+class MessageContent(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    position: int = Field(gt=0, le=2_147_483_647, strict=True)
     role: Literal["user", "bot", "operator"]
     text: str = Field(min_length=1, pattern=r"\S")
     sent_at: AwareDatetime
@@ -142,6 +141,10 @@ class MessageCreate(BaseModel):
         ):
             raise ValueError("Only user messages can have intent, confidence or fallback")
         return self
+
+
+class MessageCreate(MessageContent):
+    position: int = Field(gt=0, le=2_147_483_647, strict=True)
 
 
 class MessageUpdate(MessageCreate):

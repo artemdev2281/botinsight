@@ -1,10 +1,10 @@
-import { fakeRequest } from '../../shared/api/fakeRequest'
+import { api, jsonBody } from '../../shared/api/client'
 
 export type Project = {
-  id: string
+  id: number
   name: string
   description: string
-  dialogsCount: number
+  created_at: string
 }
 
 // Данные, которые пользователь вводит в форме создания проекта.
@@ -13,28 +13,13 @@ export type NewProject = {
   description: string
 }
 
-// Демонстрационные данные (до подключения backend).
-const projects: Project[] = [
-  {
-    id: '1',
-    name: 'Support Bot',
-    description: 'Помогает клиентам решать вопросы по картам, переводам и тарифам.',
-    dialogsCount: 12540,
-  },
-  {
-    id: '2',
-    name: 'Sales Bot',
-    description: 'Консультирует по продуктам, собирает лиды и помогает оформить заказ.',
-    dialogsCount: 8240,
-  },
-]
-
-export const getProject = (projectId?: string) => projects.find((project) => project.id === projectId)
-
-export const fetchProjects = () => fakeRequest([...projects])
-
-export const createProject = (values: NewProject) => {
-  const project: Project = { id: String(Date.now()), dialogsCount: 0, ...values }
-  projects.push(project)
-  return fakeRequest(project)
-}
+export const fetchProjects = (_key: string, signal: AbortSignal) =>
+  api<Project[]>('/projects', { signal })
+export const fetchProject = (id: string, signal: AbortSignal) =>
+  api<Project>(`/projects/${encodeURIComponent(id)}`, { signal })
+export const createProject = (data: NewProject) =>
+  api<Project>('/projects', jsonBody('POST', data))
+export const updateProject = (id: number, data: NewProject) =>
+  api<Project>(`/projects/${id}`, jsonBody('PUT', data))
+export const deleteProject = (id: number) =>
+  api<void>(`/projects/${id}`, { method: 'DELETE' })

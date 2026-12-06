@@ -6,7 +6,7 @@ type MetricCardProps = Pick<Metric, 'label' | 'value' | 'suffix'>
 function MetricCard({ label, value, suffix }: MetricCardProps) {
   return (
     <Card>
-      <Statistic title={label} value={value} suffix={suffix} groupSeparator=" " />
+      <Statistic title={label} value={value ?? '—'} suffix={value === null ? undefined : suffix} groupSeparator=" " />
     </Card>
   )
 }
